@@ -100,12 +100,10 @@ export function createWorld(random, difficultyKey = 'arcade') {
     // and never complete the set. One letter per ball at most, and nothing
     // lights while the jackpot is rearming, so a strong pilot cannot farm it.
     if (state.combo >= 5 && state.combo % 5 === 0 && state.comboLettersThisBall < 1) {
-      const next = state.table.rollovers.find((r) => !r.lit);
-      if (next && state.jackpotRearm <= 0) {
+      const lit = lightNextLetter();
+      if (lit) {
         state.comboLettersThisBall += 1;
-        next.lit = true;
-        addText(next.x, next.y - 24, next.letter, '#ffc93c', 20);
-        if (state.table.rollovers.every((r) => r.lit)) awardJackpot();
+        addText(lit.x, lit.y - 24, lit.letter, '#ffc93c', 20);
       }
     }
     addText(x, y, `+${points}`, '#ffc93c', 20);
@@ -130,6 +128,23 @@ export function createWorld(random, difficultyKey = 'arcade') {
     state.events.push('jackpot');
     state.jackpotRearm = 15; // the lights recharge before the next chase can start
     for (const r of state.table.rollovers) r.lit = false;
+  }
+
+  /**
+   * Light one N-O-V-A letter — the `specific` rollover, or the next unlit
+   * one — and pay the jackpot if that completes the set. Nothing lights
+   * while the jackpot is rearming. Returns the letter that was lit, or
+   * null when nothing could light. Rollover passes, the target bank and
+   * the combo milestones all light letters through here, so the "find the
+   * next dark letter, light it, complete the set" rule lives in one place.
+   */
+  function lightNextLetter(specific) {
+    if (state.jackpotRearm > 0) return null;
+    const target = specific ?? state.table.rollovers.find((r) => !r.lit);
+    if (!target || target.lit) return null;
+    target.lit = true;
+    if (state.table.rollovers.every((r) => r.lit)) awardJackpot();
+    return target;
   }
 
   function serveBall(message) {
@@ -314,12 +329,8 @@ export function createWorld(random, difficultyKey = 'arcade') {
             // v2: completing the bank also lights the next N-O-V-A letter,
             // so the jackpot stays in reach on a ball that never crosses
             // the rollover lane.
-            const next = table.rollovers.find((r) => !r.lit);
-            if (next && state.jackpotRearm <= 0) {
-              next.lit = true;
-              addText(next.x, next.y - 24, next.letter, '#ffc93c', 20);
-              if (table.rollovers.every((r) => r.lit)) awardJackpot();
-            }
+            const lit = lightNextLetter();
+            if (lit) addText(lit.x, lit.y - 24, lit.letter, '#ffc93c', 20);
             state.events.push('ramp');
           }
         }
@@ -334,10 +345,9 @@ export function createWorld(random, difficultyKey = 'arcade') {
       if (rollover.lit || state.jackpotRearm > 0) continue;
       const dist = Math.hypot(ball.x - rollover.x, ball.y - rollover.y);
       if (dist < rollover.r + ball.r + 2) {
-        rollover.lit = true;
+        lightNextLetter(rollover);
         addScore(ROLLOVER.points, rollover.x, rollover.y - 24, rollover.letter);
         state.events.push('rollover');
-        if (table.rollovers.every((r) => r.lit)) awardJackpot();
       }
     }
 
