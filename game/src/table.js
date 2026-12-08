@@ -1,0 +1,115 @@
+// The Neon Nova table layout: every wall, bumper, target, lane, sling and the
+// ramp, as data the physics and the renderer both read. The table is a
+// portrait playfield (x 330..950, y 20..780) inside the 1280x800 frame, with
+// the plunger lane down its right edge and the drain between the flippers.
+import { BUMPER, FLIPPER, PLUNGER, ROLLOVER, TABLE, TARGET } from './config.js';
+
+function makeFlipper(px, side) {
+  const sign = side === 'left' ? 1 : -1;
+  return {
+    side,
+    px,
+    py: FLIPPER.pivotY,
+    len: FLIPPER.length,
+    radius: FLIPPER.radius,
+    // Left flipper points right, right flipper points left; rest angles are
+    // mirrored, and so are the active ones.
+    angle: sign > 0 ? FLIPPER.restAngle : Math.PI - FLIPPER.restAngle,
+    rest: sign > 0 ? FLIPPER.restAngle : Math.PI - FLIPPER.restAngle,
+    active: sign > 0 ? FLIPPER.activeAngle : Math.PI - FLIPPER.activeAngle,
+    flipSpeed: FLIPPER.flipSpeed,
+    returnSpeed: FLIPPER.returnSpeed,
+    angVel: 0,
+  };
+}
+
+/** A point on the ramp's quadratic bezier, t in [0, 1]. */
+export function rampPoint(t) {
+  const p0 = { x: 868, y: 310 };
+  const p1 = { x: 690, y: 70 };
+  const p2 = { x: 425, y: 225 };
+  const u = 1 - t;
+  return {
+    x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
+    y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y,
+  };
+}
+
+export function createTable() {
+  return {
+    // The arched top is a circle the ball stays inside of; the straight walls
+    // below it are segments. `kind` tells physics how a wall behaves.
+    arch: { cx: TABLE.archCx, cy: TABLE.archCy, r: TABLE.archR },
+    segments: [
+      // Left wall, then the slanted inlane guide that delivers the ball
+      // right onto the left flipper (no outlane gap the ball can slip past).
+      // v2: shallower slope (15.5° instead of 17°) so a slow ball arrives
+      // gently and settles on the flipper instead of bouncing off it.
+      { x1: TABLE.left, y1: TABLE.archCy, x2: TABLE.left, y2: 640, rest: 0.42, kind: 'wall' },
+      { x1: TABLE.left, y1: 640, x2: 575, y2: 708, rest: 0.42, kind: 'wall' },
+      // Divider between the playfield and the plunger lane, then the slanted
+      // guide down to the right flipper.
+      { x1: TABLE.laneX, y1: TABLE.archCy, x2: TABLE.laneX, y2: 640, rest: 0.42, kind: 'wall' },
+      { x1: TABLE.laneX, y1: 640, x2: 705, y2: 708, rest: 0.42, kind: 'wall' },
+      // Outer wall of the plunger lane and its floor, where the spring sits.
+      { x1: TABLE.right, y1: TABLE.archCy, x2: TABLE.right, y2: 770, rest: 0.42, kind: 'wall' },
+      { x1: TABLE.laneX, y1: 770, x2: TABLE.right, y2: 770, rest: 0.42, kind: 'wall' },
+      // Orbit deflector: a chord just inside the arch that catches a ball
+      // circling the top and drops it into the bumper cluster instead of
+      // letting it orbit forever. Its ends sit on the arch, so the pocket
+      // behind it is sealed and no ball can wedge into it. (The matching
+      // right-hand chord was removed: it bounced balls over the plunger-lane
+      // divider and into the lane, from which they drained past the flipper.)
+      { x1: 420, y1: 140, x2: 500, y2: 210, rest: 0.42, kind: 'wall' },
+    ],
+    // Three pop bumpers in a wide triangle mid-table: low and wide enough
+    // that a flipper shot crosses the cluster instead of sailing past it
+    // along the walls.
+    bumpers: [
+      { x: 470, y: 340, r: BUMPER.radius, flash: 0, color: '#ff2e88' },
+      { x: 640, y: 280, r: BUMPER.radius, flash: 0, color: '#22e6ff' },
+      { x: 810, y: 340, r: BUMPER.radius, flash: 0, color: '#ffc93c' },
+    ],
+    // No lane posts: posts placed just above the inlane guides pinched the
+    // ball between post and guide and trapped it, so the guides run clear.
+    posts: [],
+    // A bank of three stand-up targets mid-table; knock all three down for a
+    // bonus and a multiplier step.
+    targets: [
+      { x: 520, y: 470, r: TARGET.radius, down: false, downTimer: 0, color: '#39ff88' },
+      { x: 640, y: 470, r: TARGET.radius, down: false, downTimer: 0, color: '#39ff88' },
+      { x: 760, y: 470, r: TARGET.radius, down: false, downTimer: 0, color: '#39ff88' },
+    ],
+    // The N-O-V-A rollover lane: four lights the ball crosses on its way up
+    // from the flippers. v2: moved from y~400 to y~550 — measured traffic
+    // shows the ball almost never crosses the middle at y=400 (the target
+    // bank at y=470 intercepts rising balls and bumper kicks send falling
+    // balls down the side lanes). The letters sit one per measured traffic
+    // band at y=550 (x 516 / 680 / 757 / 855), all at the same height so one
+    // pass lights at most one letter: a set takes a few orbits to complete
+    // instead of one lucky pass, and the dead zone at x~800 is avoided.
+    rollovers: [
+      { x: 516, y: 545, r: ROLLOVER.radius, letter: 'N', lit: false },
+      { x: 680, y: 558, r: ROLLOVER.radius, letter: 'O', lit: false },
+      { x: 757, y: 545, r: ROLLOVER.radius, letter: 'V', lit: false },
+      { x: 855, y: 558, r: ROLLOVER.radius, letter: 'A', lit: false },
+    ],
+    // The spinner: a rotating bar in the left lane the ball can spin through.
+    spinner: { x: 395, yMin: 425, yMax: 505, angle: 0, spin: 0, flash: 0 },
+    // Slingshots above the flippers: triangular kickers that slap the ball away.
+    // v2: the bottom vertex sits 12px higher than in v1. With the bigger ball
+    // (r 13) and the shallower inlane guides, the old vertex left only ~19px
+    // between itself and the guide — less than the 26px ball — and the ball
+    // wedged in the pocket, getting kicked forever and never draining.
+    // The gap is now ~31px (right) / ~36px (left), so the ball passes under.
+    slings: [
+      { points: [{ x: 448, y: 598 }, { x: 528, y: 606 }, { x: 500, y: 650 }], flash: 0, side: 'left' },
+      { points: [{ x: 832, y: 598 }, { x: 752, y: 606 }, { x: 780, y: 650 }], flash: 0, side: 'right' },
+    ],
+    // The ramp: enter its mouth fast enough and the ball rides the neon arc
+    // over the top of the table and drops back in on the left.
+    ramp: { enterX: 868, enterY: 310, enterR: 34, flash: 0, cool: 0 },
+    flippers: [makeFlipper(FLIPPER.leftPivotX, 'left'), makeFlipper(FLIPPER.rightPivotX, 'right')],
+    plunger: { x: PLUNGER.x, restY: PLUNGER.restY },
+  };
+}
