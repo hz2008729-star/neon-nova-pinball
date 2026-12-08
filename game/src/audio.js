@@ -5,6 +5,7 @@
 // never gesture simply stay silent.
 let ctx = null;
 let master = null;
+let bumperTier = 0; // cycles 0-1-2 so consecutive bumper hits step up in pitch
 
 export function ensureAudio() {
   if (ctx) {
@@ -69,10 +70,18 @@ export function playSound(name) {
       noise({ seconds: 0.06, freq: 900, gain: 0.5 });
       tone({ freq: 180, freqEnd: 90, seconds: 0.08, type: 'square', gain: 0.25 });
       break;
-    case 'bumper':
-      tone({ freq: 620, freqEnd: 180, seconds: 0.12, type: 'triangle', gain: 0.6 });
+    case 'bumper': {
+      const tiers = [
+        { freq: 620, freqEnd: 180 },
+        { freq: 740, freqEnd: 220 },
+        { freq: 880, freqEnd: 260 },
+      ];
+      const tier = tiers[bumperTier % tiers.length];
+      bumperTier += 1;
+      tone({ freq: tier.freq, freqEnd: tier.freqEnd, seconds: 0.12, type: 'triangle', gain: 0.6 });
       noise({ seconds: 0.05, freq: 2400, gain: 0.3 });
       break;
+    }
     case 'sling':
       tone({ freq: 300, freqEnd: 140, seconds: 0.09, type: 'square', gain: 0.35 });
       break;

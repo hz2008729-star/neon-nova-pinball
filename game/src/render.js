@@ -321,6 +321,23 @@ export function createRenderer(canvas) {
       ctx.arc(t.ramp.enterX, t.ramp.enterY, t.ramp.enterR + (1 - f) * 46, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
+      // v5: spark burst on ramp entry — deterministic gold sparks around the
+      // mouth while the ramp flash is alive (visual only, no gameplay).
+      for (let i = 0; i < 10; i += 1) {
+        const a = i * 2.399 + state.time * 3; // golden-angle spread, slowly rotating
+        const rr = t.ramp.enterR + 6 + (1 - f) * 42 + (i % 3) * 7;
+        const sx = t.ramp.enterX + Math.cos(a) * rr;
+        const sy = t.ramp.enterY + Math.sin(a) * rr;
+        ctx.save();
+        ctx.globalAlpha = f * (0.9 - (i % 3) * 0.2);
+        ctx.fillStyle = '#ffd76a';
+        ctx.shadowColor = PALETTE.neonGold;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     }
     ctx.save();
     ctx.strokeStyle = PALETTE.neonPurple;
@@ -361,6 +378,29 @@ export function createRenderer(canvas) {
       if (!r.lit) ctx.stroke();
       ctx.restore();
       text(r.letter, r.x, r.y + 1, 14, r.lit ? '#1a1200' : PALETTE.dim, FONT_DISPLAY);
+    }
+
+    // v5: a glowing chevron over the next unlit N-O-V-A letter, so the chase
+    // reads at a glance. Hidden while the jackpot is rearming (letters already
+    // breathe gold then) and once the set is complete.
+    if (state.jackpotRearm <= 0) {
+      const next = t.rollovers.find((r) => !r.lit);
+      if (next) {
+        const bob = Math.sin(state.time * 4) * 3;
+        const cy = next.y - next.r - 16 + bob;
+        ctx.save();
+        ctx.fillStyle = PALETTE.neonGold;
+        ctx.shadowColor = PALETTE.neonGold;
+        ctx.shadowBlur = 12;
+        ctx.globalAlpha = 0.65 + 0.35 * Math.sin(state.time * 4);
+        ctx.beginPath();
+        ctx.moveTo(next.x, cy + 8);
+        ctx.lineTo(next.x - 9, cy - 6);
+        ctx.lineTo(next.x + 9, cy - 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     // Bumpers.
