@@ -27,6 +27,41 @@ cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 
+// NEON NOVA entry self-check: this runs on the copied tree, before the
+// dossier is built, so a half-copied entry fails loudly here instead of
+// shipping a dossier for a game that is missing its page or its shots.
+// It asks three plain questions: is game/index.html there, are there 3 or
+// 4 screenshots, and is every screenshot under the 256 KiB cap.
+const MAX_SCREENSHOT_BYTES = 262144;
+function verifyEntryTree(dir: string): string[] {
+  const problems: string[] = [];
+  if (!existsSync(join(dir, 'game', 'index.html'))) {
+    problems.push('game/index.html is missing from the copied entry');
+  }
+  const shotsDir = join(dir, 'screenshots');
+  if (!existsSync(shotsDir)) {
+    problems.push('screenshots/ is missing from the copied entry');
+  } else {
+    const shots = readdirSync(shotsDir).filter((name) => !name.startsWith('.')).sort();
+    if (shots.length < 3 || shots.length > 4) {
+      problems.push(`screenshots/ holds ${shots.length} images, expected 3 or 4`);
+    }
+    for (const name of shots) {
+      const bytes = lstatSync(join(shotsDir, name)).size;
+      if (bytes > MAX_SCREENSHOT_BYTES) {
+        problems.push(`screenshots/${name} is ${bytes.toLocaleString('en-US')} bytes, over the ${MAX_SCREENSHOT_BYTES.toLocaleString('en-US')} byte cap`);
+      }
+    }
+  }
+  return problems;
+}
+
+const entryProblems = verifyEntryTree(out);
+if (entryProblems.length > 0) {
+  console.error(`main.ts: entry self-check failed (${entryProblems.length === 1 ? '1 problem' : `${entryProblems.length} problems`}):\n${entryProblems.map((p) => `  ${p}`).join('\n')}`);
+  process.exit(1);
+}
+
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
 // files, in all, or a path under game/ over 1000 bytes: game/ counts beside /output's own 1000-entry cap, its
