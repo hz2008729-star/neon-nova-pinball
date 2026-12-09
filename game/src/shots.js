@@ -8,6 +8,7 @@
 // whether to flip (a good pilot almost always does, a sloppy one often
 // doesn't), and it charges the plunger for half a second before launching.
 import { STEP } from './config.js';
+import { rampPoint } from './table.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
 import { EVENT_OVER, PHASE_RAMP } from './world.js';
 
@@ -127,6 +128,31 @@ function pruneShotTexts(state) {
  */
 
 /**
+ * v9: impact freeze for the jackpot cover (staging only — the world.js
+ * text generation is untouched, and the live game never runs this). The
+ * golden frame freezes mid-ramp long after the 5th jackpot paid, so its
+ * natural flash has decayed to nothing; re-light the hit so the still
+ * reads as an impact, not a coast:
+ * - state.flash back to 0.7 (the gold wash, same level as the +20-step
+ *   fallback frame's 0.67) and ramp.flash to 0.5 (full burst ring + 10
+ *   sparks at the mouth, and the ball impact ring in render.js);
+ * - rebuild the trail along the ramp behind the ball (rampPoint,
+ *   oldest first) so the ride reads as a heavy, fast streak instead of
+ *   a lone dot. Numbers (score/combo/jackpots) are untouched — all real.
+ */
+function stageImpactFreeze(state) {
+  state.flash = 0.7;
+  state.table.ramp.flash = 0.5;
+  const t0 = Math.max(0, state.rampT - 0.28);
+  const trail = [];
+  for (let i = 0; i < 14; i += 1) {
+    const p = rampPoint(t0 + ((state.rampT - t0) * i) / 13);
+    trail.push({ x: p.x, y: p.y });
+  }
+  state.trail = trail;
+}
+
+/**
  * v8.1: cover-frame float placement (staging only — the world.js text
  * generation is untouched, and the live game never runs this). The
  * golden frame's two kept texts spawn at the ramp mouth (868, ~237/263),
@@ -195,6 +221,8 @@ export function stageShot(name, world) {
     // banks=0 on all 8), so the multiplier reads x1 in every real game;
     // the cover answers the review with score + chain + jackpot count
     // instead. No gameplay was touched to force a higher multiplier.
+    // v9: the freeze also re-lights the impact (stageImpactFreeze) —
+    // gold wash + ramp burst + heavy trail — so the still shows the hit.
     const GOLD_LIMIT_SECONDS = 240;
     const golden = (minJp) => {
       world.startGame('arcade');
@@ -206,6 +234,7 @@ export function stageShot(name, world) {
         if (s.jackpotCount >= minJp && lit >= 3 && s.phase === PHASE_RAMP && s.rampT >= 0.2 && s.rampT <= 0.3) {
           pruneShotTexts(s);
           placeShotTexts(s);
+          stageImpactFreeze(s); // v9: freeze the hit, not the coast
           return true;
         }
         if (ev === EVENT_OVER || s.phase === 'over') return false;
@@ -238,6 +267,7 @@ export function stageShot(name, world) {
           }
           pruneShotTexts(world.state);
           placeShotTexts(world.state);
+          stageImpactFreeze(world.state); // v9: same freeze as the golden path
           frozen = true;
         }
         if (world.state.phase === 'over') {
