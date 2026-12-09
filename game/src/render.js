@@ -45,6 +45,11 @@ export function createRenderer(canvas) {
     const layers = [
       { n: 22, amp: 6, size: 1.6, alpha: 0.5 },
       { n: 18, amp: 4, size: 1.2, alpha: 0.35 },
+      // v11: a few bright near stars (8 @ 2.2px / 0.6, amp 8) — one more
+      // batched fill of 8 arcs, so the table reads three depths deep.
+      // (v7 cut a third layer for being invisible at 0.22 alpha; this
+      // one is bright on purpose.)
+      { n: 8, amp: 8, size: 2.2, alpha: 0.6 },
     ];
     parStars = layers.map((layer, l) => ({
       ...layer,
@@ -119,10 +124,18 @@ export function createRenderer(canvas) {
   }
 
   function drawBackground(state) {
+    // v11: the gradient carries the nebula wash now — four stops from
+    // deep indigo through near-black to dark violet/magenta, same single
+    // gradient + fillRect as before, so zero extra per-frame cost. (A
+    // pre-rendered nebula blit was NOT used: v7 measured a cached
+    // full-frame blit at ~2.3 fps in software rendering and cut it; the
+    // 53-55 fps band has no room for it. Same reason no per-frame
+    // radial gradient, no blur.)
     const g = ctx.createLinearGradient(0, 0, 0, FIELD.height);
-    g.addColorStop(0, '#0a0a20');
-    g.addColorStop(0.5, PALETTE.backdrop);
-    g.addColorStop(1, '#12041f');
+    g.addColorStop(0, '#0c0a24');
+    g.addColorStop(0.35, PALETTE.backdrop);
+    g.addColorStop(0.7, '#120a25');
+    g.addColorStop(1, '#1a0a26');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     // v9, cut for fps: a per-frame radial halo behind the table centre
@@ -135,10 +148,13 @@ export function createRenderer(canvas) {
     // worth several fps in software rendering). v9: two batched fills —
     // the dim 60 as before, plus every 7th star brighter and slightly
     // bigger, so a few stars read as depth instead of uniform dust.
-    ctx.fillStyle = 'rgba(180,190,255,0.45)';
+    // v11: three depth tiers, still exactly 70 arcs and batched fills —
+    // 48 dim + 12 mid + 10 hero, heroes bigger (up to ~2.4px) and
+    // brighter (0.9), so the field reads near/far instead of flat dust.
+    ctx.fillStyle = 'rgba(180,190,255,0.40)';
     ctx.beginPath();
     for (let i = 0; i < 70; i += 1) {
-      if (i % 7 === 0) continue;
+      if (i % 7 === 0 || i % 5 === 0) continue;
       const x = ((i * 173.31) % 1280);
       const y = ((i * 97.17) % 800);
       const r = (i % 3) * 0.5 + 0.6;
@@ -146,12 +162,23 @@ export function createRenderer(canvas) {
       ctx.arc(x, y, r, 0, Math.PI * 2);
     }
     ctx.fill();
-    ctx.fillStyle = 'rgba(200,210,255,0.85)';
+    ctx.fillStyle = 'rgba(190,200,255,0.65)';
+    ctx.beginPath();
+    for (let i = 0; i < 70; i += 1) {
+      if (i % 7 === 0 || i % 5 !== 0) continue;
+      const x = ((i * 173.31) % 1280);
+      const y = ((i * 97.17) % 800);
+      const r = (i % 3) * 0.5 + 1.3;
+      ctx.moveTo(x + r, y);
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    ctx.fillStyle = 'rgba(205,215,255,0.9)';
     ctx.beginPath();
     for (let i = 0; i < 70; i += 7) {
       const x = ((i * 173.31) % 1280);
       const y = ((i * 97.17) % 800);
-      const r = (i % 3) * 0.5 + 1.1;
+      const r = (i % 3) * 0.5 + 1.9;
       ctx.moveTo(x + r, y);
       ctx.arc(x, y, r, 0, Math.PI * 2);
     }
@@ -395,6 +422,8 @@ export function createRenderer(canvas) {
     // faint stars that drift a few px against the ball, so the table
     // reads as deep instead of flat. (A third, dimmest layer was cut:
     // invisible at 0.22 alpha, and every layer costs raster time.)
+    // v11: the third layer is back, bright instead of dim (8 stars @
+    // 2.2px / 0.6 alpha / amp 8) — near stars against the two far layers.
     // Pure decoration: offsets come from the ball's rendered position
     // only, nothing feeds back into the world. Amplitudes 4/6px, wrapped
     // inside the table rect so no star ever leaves the playfield.

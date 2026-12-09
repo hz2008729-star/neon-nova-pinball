@@ -86,12 +86,24 @@ export function createTable() {
     // dead-bouncing back down (L=490/R=770 sweep winner: good pilot
     // 1,489,469 vs v9 1,473,438, banks on 7/8 seeds, maxJp 5; L=495+
     // misses the left lane entirely — knife-edge, noted in scorecard).
+    // v11: right target 770 -> 800. probe-v11-forensics showed seed 1's
+    // rising ball passes (810,503) at v=(647,-1173) — 51px from (770,470),
+    // while every other seed's right hits come from a slow falling channel
+    // at x~761 (latch pos (761,500), v=(-63,725)) that seed 1 never uses
+    // (its falls are all at x~860). Moving R right catches the rising lane
+    // instead: sweep-v11 grid (780/790/800/810 x 470/490/500) — only
+    // (800,470) keeps all gates: banks 8/8 seeds [7,1,12,5,2,1,4,9],
+    // good 1,490,719 (flat), mid +6.5%, poor flat, maxJp 6, maxStuck 0.13.
+    // Neighbours all fail: 790/795 seed 1 still 0; 805 good -9.6%;
+    // (800,490) scores +7.9% but maxJp 7 and (800,480/485) trap the ball
+    // (maxStuck 2.37/1.43) — rejected. (800,470) is a sharp optimum;
+    // do not nudge it without a full re-sweep.
     // The gaps between targets and the ends still clear the ball to the
     // bumpers.
     targets: [
       { x: 490, y: 470, r: TARGET.radius, down: false, downTimer: 0, color: '#39ff88' },
       { x: 640, y: 470, r: TARGET.radius, down: false, downTimer: 0, color: '#39ff88' },
-      { x: 770, y: 470, r: TARGET.radius, down: false, downTimer: 0, color: '#39ff88' },
+      { x: 800, y: 470, r: TARGET.radius, down: false, downTimer: 0, color: '#39ff88' },
     ],
     // The N-O-V-A rollover lane: four lights the ball crosses on its way up
     // from the flippers. v2: moved from y~400 to y~550 — measured traffic

@@ -8,6 +8,12 @@
 // with the ball mid-ramp (seed 3: ~3588750 / COMBO x35 / WON x5 / DONE x9),
 // falling back to the 5-jackpot "one letter to go" ride, then the first
 // JACKPOT payout +20 steps (0.33s) on seeds that never reach it.
+// v11: the x2 predicate no longer fires on any seed — banks complete so
+// fast now that by jackpot 5 the multiplier is past x2 (probe-v11-x2best:
+// the best literal-x2 frame anywhere is 892750 / WON x3 / DONE x4, a
+// cover regression). The cover now comes from the golden(5) fallback,
+// seed 6: 4108750 / MULTIPLIER x5 / COMBO x130 / WON x5 / DONE x12 —
+// the raised-multiplier evidence, one step higher than v10's x2.
 // ?demo=1 plays a full game with the autopilot (ff=N fast-forwards N steps a frame) and
 // exposes window.__match for the playtest harness.
 import { BEST_KEY, FIELD, STEP } from './config.js';

@@ -218,6 +218,17 @@ export function stageShot(name, world) {
     // jp>=5 gate picks the late, strong window rather than the first
     // bank of ball 1 (~186k). Two older attempts follow for seeds that
     // never reach it.
+    // v11: this predicate no longer fires on any seed (probe-v11-x2hunt /
+    // probe-v11-x2best): the right target now sits on the rising lane,
+    // banks complete so fast that by jackpot 5 the multiplier on the
+    // ball is x3-x5, never x2 at a ramp ride. The best literal-x2 frame
+    // anywhere in the staged stream is 892750 / WON x3 / DONE x4
+    // (seed 2, game 4) — a cover regression, so it was NOT chased.
+    // The v11 cover comes from golden(5) below, seed 6: 4108750 /
+    // MULTIPLIER x5 / COMBO x130 / WON x5 / DONE x12 — same evidence,
+    // one multiplier step higher. The predicate stays: it is the
+    // honest "first step off x1" frame and may fire again if bank
+    // pacing changes.
     // Note: MULTIPLIER x3-x5 is reachable too (4 banks on one ball), but
     // x2 is the frame the review asked for — the first step off x1 — and
     // it is the one that recurs most often.
