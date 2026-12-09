@@ -125,6 +125,25 @@ function pruneShotTexts(state) {
  * Set `world` to the named scene (start, play or end; any other name is
  * start) and return the screen to draw over it and the best score to show.
  */
+
+/**
+ * v8.1: cover-frame float placement (staging only — the world.js text
+ * generation is untouched, and the live game never runs this). The
+ * golden frame's two kept texts spawn at the ramp mouth (868, ~237/263),
+ * where they sit on the ramp band's right edge, squeezed between the
+ * band and the right wall. Re-centre the pair in the table's open
+ * middle (640, 392/418): clear of the ramp band (~200px), the ball, the
+ * bumper cluster (78px below the cyan bumper), the starburst rays
+ * (16px below the lowest ray tip), the target bank (27px above the
+ * middle target) and every rollover lamp. The pair keeps its 26px
+ * vertical spacing and original order (COMBO above +points).
+ */
+function placeShotTexts(state) {
+  const combo = state.texts.find((t) => t.text.startsWith('COMBO'));
+  const points = state.texts.find((t) => t.text.startsWith('+'));
+  if (combo) { combo.x = 640; combo.y = 392; }
+  if (points) { points.x = 640; points.y = 418; }
+}
 export function stageShot(name, world) {
   world.reset('arcade');
   if (name !== 'play' && name !== 'end' && name !== 'jackpot') {
@@ -186,6 +205,7 @@ export function stageShot(name, world) {
         const lit = s.table.rollovers.filter((r) => r.lit).length;
         if (s.jackpotCount >= minJp && lit >= 3 && s.phase === PHASE_RAMP && s.rampT >= 0.2 && s.rampT <= 0.3) {
           pruneShotTexts(s);
+          placeShotTexts(s);
           return true;
         }
         if (ev === EVENT_OVER || s.phase === 'over') return false;
@@ -217,6 +237,7 @@ export function stageShot(name, world) {
             world.step(STEP, pilotInput(pilot, world.state, STEP));
           }
           pruneShotTexts(world.state);
+          placeShotTexts(world.state);
           frozen = true;
         }
         if (world.state.phase === 'over') {
