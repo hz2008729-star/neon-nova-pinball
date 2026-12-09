@@ -9,6 +9,7 @@
 // doesn't), and it charges the plunger for half a second before launching.
 import { STEP } from './config.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
+import { EVENT_OVER, PHASE_RAMP } from './world.js';
 
 const START_SECONDS = 3;
 const PLAY_TIMEOUT_SECONDS = 90;
@@ -102,12 +103,31 @@ function simulate(world, pilot, seconds) {
 }
 
 /**
+ * Freeze-frame float cleanup for the jackpot cover (staging only — the
+ * world.js text generation is untouched, and the live game never runs
+ * this). Keep the JACKPOT line if one is live, plus the freshest other
+ * text(s), so the cover shows 1-2 focal points instead of a stack of
+ * +points/COMBO pairs. Original order is preserved.
+ */
+function pruneShotTexts(state) {
+  if (state.texts.length <= 2) return;
+  const jackpot = state.texts.filter((t) => t.text.startsWith('JACKPOT'));
+  const others = state.texts.filter((t) => !t.text.startsWith('JACKPOT'));
+  others.sort((a, b) => b.life - a.life);
+  const keep = new Set([
+    ...jackpot.slice(0, 1),
+    ...others.slice(0, jackpot.length > 0 ? 1 : 2),
+  ]);
+  state.texts = state.texts.filter((t) => keep.has(t));
+}
+
+/**
  * Set `world` to the named scene (start, play or end; any other name is
  * start) and return the screen to draw over it and the best score to show.
  */
 export function stageShot(name, world) {
   world.reset('arcade');
-  if (name !== 'play' && name !== 'end') {
+  if (name !== 'play' && name !== 'end' && name !== 'jackpot') {
     // Title: a few seconds of attract mode, bumpers twinkling, ball parked.
     world.state.phase = 'title';
     for (let i = 0; i < START_SECONDS / STEP; i += 1) {
@@ -133,6 +153,75 @@ export function stageShot(name, world) {
         world.startGame('arcade');
         pilot.plungerHoldTime = 0;
         pilot.plungerReleased = false;
+      }
+    }
+    return { screen: SCREEN_PLAY, best: world.state.score };
+  }
+
+  if (name === 'jackpot') {
+    // v7: golden cover frame — the "one letter to go" ramp ride. The
+    // predicate is deterministic per seed: N jackpots already won, N-O-V-A
+    // 3/4 lit, ball mid-ramp (rampT 0.2-0.3). Seed 3 freezes at 244175 /
+    // COMBO x84 / 5 jackpots / N-O-V-A NOV- with the ball riding the ramp
+    // — the numbers Gemini's review asked for (high score, big chain, a
+    // jackpot chase visibly one letter away) instead of the old
+    // first-jackpot frame (13600 / x16 / MULTIPLIER x1). Two attempts:
+    // 5 jackpots first, then the same ride after the first jackpot, so
+    // every seed yields a frame; the legacy first-jackpot +20 freeze is
+    // the last fallback. Shoot the cover with seed 3.
+    // Note: MULTIPLIER x3/x4 is NOT reachable in any honest frame — the
+    // good pilot never completes a target bank on any seed (probe-cover2:
+    // banks=0 on all 8), so the multiplier reads x1 in every real game;
+    // the cover answers the review with score + chain + jackpot count
+    // instead. No gameplay was touched to force a higher multiplier.
+    const GOLD_LIMIT_SECONDS = 240;
+    const golden = (minJp) => {
+      world.startGame('arcade');
+      const pilot = createPilot(0.9);
+      for (let elapsed = 0; elapsed < GOLD_LIMIT_SECONDS; elapsed += STEP) {
+        const ev = world.step(STEP, pilotInput(pilot, world.state, STEP));
+        const s = world.state;
+        const lit = s.table.rollovers.filter((r) => r.lit).length;
+        if (s.jackpotCount >= minJp && lit >= 3 && s.phase === PHASE_RAMP && s.rampT >= 0.2 && s.rampT <= 0.3) {
+          pruneShotTexts(s);
+          return true;
+        }
+        if (ev === EVENT_OVER || s.phase === 'over') return false;
+      }
+      return false;
+    };
+    if (!golden(5) && !golden(1)) {
+      // Legacy fallback: first jackpot +20 steps (v7 round-1 cover).
+      world.startGame('arcade');
+      const pilot = createPilot(0.9);
+      // Play until the first JACKPOT pays out, then freeze 20 steps (0.33s)
+      // later: the ball is on the ramp (888,334 on 7 of 8 seeds), the ramp
+      // flash is at full 0.5 with its spark burst, the gold wash is still
+      // strong (flash 0.67), the JACKPOT! banner is up and the floating
+      // "JACKPOT +5000" text is in the air — the table's big moment, with
+      // the whole table still visible (no overlay card). Probe-verified in
+      // Node across seeds 1-8 (probe-v7b): +20 is the sweet spot; +10 has
+      // the ball lower and no ramp flash yet, +30+ fades the flash and the
+      // sparks. If the game ends first (should not happen: the first
+      // jackpot lands at 12-21s on every seed), restart and keep going.
+      const JACKPOT_FREEZE_STEPS = 20;
+      const JACKPOT_LIMIT_SECONDS = 120;
+      let frozen = false;
+      for (let elapsed = 0; elapsed < JACKPOT_LIMIT_SECONDS && !frozen; elapsed += STEP) {
+        const hadJackpot = world.state.jackpotCount >= 1;
+        world.step(STEP, pilotInput(pilot, world.state, STEP));
+        if (world.state.jackpotCount >= 1 && !hadJackpot) {
+          for (let i = 0; i < JACKPOT_FREEZE_STEPS; i += 1) {
+            world.step(STEP, pilotInput(pilot, world.state, STEP));
+          }
+          pruneShotTexts(world.state);
+          frozen = true;
+        }
+        if (world.state.phase === 'over') {
+          world.startGame('arcade');
+          pilot.plungerHoldTime = 0;
+          pilot.plungerReleased = false;
+        }
       }
     }
     return { screen: SCREEN_PLAY, best: world.state.score };

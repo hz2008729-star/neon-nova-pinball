@@ -2,8 +2,11 @@
 // (several in a slow frame, none in a fast one), and the renderer paints what is there. The game
 // moves between four screens: title, play, paused and game over.
 //
-// ?seed=N fixes the random pattern. ?shot=start|play|end (with &seed=N) stages that scene
+// ?seed=N fixes the random pattern. ?shot=start|play|end|jackpot (with &seed=N) stages that scene
 // instead of running the loop, paints it twice and sets window.__shotReady for a screenshot.
+// ?shot=jackpot freezes on a golden frame: 5 jackpots won + N-O-V-A 3/4 lit with the
+// ball mid-ramp (seed 3: 244175 / COMBO x84 / WON x5), falling back to the first
+// JACKPOT payout +20 steps (0.33s) on seeds that never reach it.
 // ?demo=1 plays a full game with the autopilot (ff=N fast-forwards N steps a frame) and
 // exposes window.__match for the playtest harness.
 import { BEST_KEY, FIELD, STEP } from './config.js';
