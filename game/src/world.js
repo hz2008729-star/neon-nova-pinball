@@ -62,7 +62,7 @@ export function createWorld(random, difficultyKey = 'arcade') {
     texts: [],
     events: [],
     banner: null,
-    stats: { bumperHits: 0, rampHits: 0, jackpots: 0, maxCombo: 0, ballDurations: [] },
+    stats: { bumperHits: 0, rampHits: 0, jackpots: 0, banks: 0, maxCombo: 0, ballDurations: [] },
   };
   parkBall(state);
 
@@ -71,12 +71,21 @@ export function createWorld(random, difficultyKey = 'arcade') {
     // v3: keep floating texts from stacking on each other — a new text that
     // would land on a live one is nudged up (with a small sideways step)
     // until it has clear air, so a burst of hits stays readable.
+    // v8: the same nudge also steers clear of the N-O-V-A rollover lamps.
+    // Texts rise 32px/s after spawning, so a sling-hit COMBO spawned just
+    // below the lamp row (y ~574) used to drift straight up through the N
+    // lamp (y 545) and sit on it (play frame, seed 1). A text spawning
+    // within a lamp's box is nudged up past the lamp row instead; rising
+    // then carries it away from the lamps, never through them.
     let nx = x;
     let ny = y;
     let tries = 0;
-    while (tries < 4 && state.texts.some(
+    const hitsLamp = (px, py) => state.table.rollovers.some(
+      (r) => Math.abs(r.x - px) < 62 && Math.abs(r.y - py) < 34,
+    );
+    while (tries < 4 && (state.texts.some(
       (t) => Math.abs(t.x - nx) < 110 && Math.abs(t.y - ny) < (size + t.size) / 2 + 6,
-    )) {
+    ) || hitsLamp(nx, ny))) {
       tries += 1;
       ny -= 28;
       nx = x + (tries % 2 === 0 ? 14 : -14);
@@ -214,7 +223,7 @@ export function createWorld(random, difficultyKey = 'arcade') {
     state.texts.length = 0;
     state.events.length = 0;
     state.banner = null;
-    state.stats = { bumperHits: 0, rampHits: 0, jackpots: 0, maxCombo: 0, ballDurations: [] };
+    state.stats = { bumperHits: 0, rampHits: 0, jackpots: 0, banks: 0, maxCombo: 0, ballDurations: [] };
     state.table = createTable();
     for (const flipper of state.table.flippers) flipper.flipSpeed = FLIPPER.flipSpeed * tuning.flipperPower;
     state.phase = PHASE_COUNTDOWN;
@@ -317,10 +326,11 @@ export function createWorld(random, difficultyKey = 'arcade') {
         if (target.down) continue;
         if (collideCircle(ball, target.x, target.y, target.r, 0.6)) {
           target.down = true;
-          target.downTimer = 3;
+          target.downTimer = TARGET.downSeconds;
           addScore(TARGET.points, target.x, target.y - 28, 'TARGET');
           state.events.push('target');
           if (table.targets.every((t) => t.down)) {
+            state.stats.banks += 1;
             state.score += TARGET.bankBonus;
             addText(640, 420, `BANK +${TARGET.bankBonus}`, '#39ff88', 26);
             if (state.multiplier < MULTIPLIER.max) {

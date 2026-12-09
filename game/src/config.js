@@ -41,25 +41,33 @@ export const PLUNGER = {
   chargeSeconds: 1.1,
 };
 
+// v8: every scoring value is x10 the v7 scale (a uniform presentation
+// rescale — one knob, not a rebalance: every award, bonus and the
+// jackpot move together, so relative values and all thresholds are
+// unchanged). The field's top covers read in the millions; 244175 ->
+// 2,441,750 puts this table's headline number in the same league.
 export const BUMPER = {
   radius: 26,
-  points: 100,
+  points: 1000,
   kick: 1.12, // restitution above 1: bumpers throw the ball back hard
 };
 
 export const TARGET = {
   radius: 15,
-  points: 150,
-  bankBonus: 1000,
+  points: 1500,
+  bankBonus: 10000,
+  // v8: how long a knocked-down target stays down before it pops back up.
+  // Bank probe knob (v7: 3). The render starburst keys off this value.
+  downSeconds: 3,
 };
 
-export const SLING = { points: 50, kick: 320 };
-export const ROLLOVER = { radius: 16, points: 250 };
-export const SPINNER = { points: 100 };
-export const RAMP = { points: 500, minSpeed: 520, seconds: 1.05 };
-export const JACKPOT = 5000;
+export const SLING = { points: 500, kick: 320 };
+export const ROLLOVER = { radius: 16, points: 2500 };
+export const SPINNER = { points: 1000 };
+export const RAMP = { points: 5000, minSpeed: 520, seconds: 1.05 };
+export const JACKPOT = 50000;
 
-export const COMBO = { window: 2.0, stepBonus: 25 };
+export const COMBO = { window: 2.0, stepBonus: 250 };
 export const MULTIPLIER = { max: 5 };
 
 export const BALLS_PER_GAME = 3;

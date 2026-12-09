@@ -145,7 +145,9 @@ export function stageShot(name, world) {
       world.step(STEP, pilotInput(pilot, world.state, STEP));
       const s = world.state;
       const bumperLit = s.table.bumpers.some((b) => b.flash > 0.1);
-      if (s.phase === 'play' && s.score >= 1500 && s.ball.y < 450 && (bumperLit || s.texts.length > 0)) {
+      // v8: 15000 keeps the same frame family as the v7 1500 threshold
+      // under the x10 score rescale.
+      if (s.phase === 'play' && s.score >= 15000 && s.ball.y < 450 && (bumperLit || s.texts.length > 0)) {
         break;
       }
       if (s.phase === 'over') {
@@ -161,11 +163,11 @@ export function stageShot(name, world) {
   if (name === 'jackpot') {
     // v7: golden cover frame — the "one letter to go" ramp ride. The
     // predicate is deterministic per seed: N jackpots already won, N-O-V-A
-    // 3/4 lit, ball mid-ramp (rampT 0.2-0.3). Seed 3 freezes at 244175 /
+    // 3/4 lit, ball mid-ramp (rampT 0.2-0.3). Seed 3 freezes at 2441750 /
     // COMBO x84 / 5 jackpots / N-O-V-A NOV- with the ball riding the ramp
     // — the numbers Gemini's review asked for (high score, big chain, a
     // jackpot chase visibly one letter away) instead of the old
-    // first-jackpot frame (13600 / x16 / MULTIPLIER x1). Two attempts:
+    // first-jackpot frame (136000 / x16 / MULTIPLIER x1). Two attempts:
     // 5 jackpots first, then the same ride after the first jackpot, so
     // every seed yields a frame; the legacy first-jackpot +20 freeze is
     // the last fallback. Shoot the cover with seed 3.
@@ -198,7 +200,7 @@ export function stageShot(name, world) {
       // later: the ball is on the ramp (888,334 on 7 of 8 seeds), the ramp
       // flash is at full 0.5 with its spark burst, the gold wash is still
       // strong (flash 0.67), the JACKPOT! banner is up and the floating
-      // "JACKPOT +5000" text is in the air — the table's big moment, with
+      // "JACKPOT +50000" text is in the air — the table's big moment, with
       // the whole table still visible (no overlay card). Probe-verified in
       // Node across seeds 1-8 (probe-v7b): +20 is the sweet spot; +10 has
       // the ball lower and no ramp flash yet, +30+ fades the flash and the
