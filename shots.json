@@ -1,5 +1,1 @@
-[
-  { "name": "1-start.jpg", "query": "?shot=start&seed=1" },
-  { "name": "2-play.jpg", "query": "?shot=play&seed=1" },
-  { "name": "3-end.jpg", "query": "?shot=end&seed=1" }
-]
+[{"name":"1-play.jpg","note":"cover: golden frame, 5 jackpots + N-O-V-A 3/4 + ball mid-ramp (v9: 2441750 / COMBO x84 / WON x5; impact freeze: gold wash + ramp burst + heavy trail, staging-only)","query":"?shot=jackpot&seed=3"},{"name":"2-start.jpg","query":"?shot=start&seed=1"},{"name":"3-end.jpg","query":"?shot=end&seed=1"}]
