@@ -56,9 +56,13 @@ export const TARGET = {
   radius: 15,
   points: 1500,
   bankBonus: 10000,
-  // v8: how long a knocked-down target stays down before it pops back up.
-  // Bank probe knob (v7: 3). The render starburst keys off this value.
-  downSeconds: 3,
+  // v10: how long the hit starburst shows after a target drops (render.js
+  // keys off this). Targets no longer pop back up on a timer: a hit
+  // target latches down until the whole bank completes (world.js), so the
+  // bank is cumulative hits, not three hits inside one short window.
+  // (v7-v9 downSeconds 3: the timer probes never completed a bank, and a
+  // 12s timer collapsed ball life because down targets stopped bouncing.)
+  burstSeconds: 0.3,
 };
 
 export const SLING = { points: 500, kick: 320 };

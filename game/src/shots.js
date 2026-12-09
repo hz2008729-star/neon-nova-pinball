@@ -206,24 +206,40 @@ export function stageShot(name, world) {
   }
 
   if (name === 'jackpot') {
-    // v7: golden cover frame — the "one letter to go" ramp ride. The
-    // predicate is deterministic per seed: N jackpots already won, N-O-V-A
-    // 3/4 lit, ball mid-ramp (rampT 0.2-0.3). Seed 3 freezes at 2441750 /
-    // COMBO x84 / 5 jackpots / N-O-V-A NOV- with the ball riding the ramp
-    // — the numbers Gemini's review asked for (high score, big chain, a
-    // jackpot chase visibly one letter away) instead of the old
-    // first-jackpot frame (136000 / x16 / MULTIPLIER x1). Two attempts:
-    // 5 jackpots first, then the same ride after the first jackpot, so
-    // every seed yields a frame; the legacy first-jackpot +20 freeze is
-    // the last fallback. Shoot the cover with seed 3.
-    // Note: MULTIPLIER x3/x4 is NOT reachable in any honest frame — the
-    // good pilot never completes a target bank on any seed (probe-cover2:
-    // banks=0 on all 8), so the multiplier reads x1 in every real game;
-    // the cover answers the review with score + chain + jackpot count
-    // instead. No gameplay was touched to force a higher multiplier.
+    // v10: golden cover frame — the first MULTIPLIER x2 ramp ride of a
+    // strong game. The predicate is deterministic per seed: multiplier
+    // exactly x2 (one bank completed on this ball, so MISSIONS reads
+    // TARGET BANK DONE xN with two pink pips lit), 5+ jackpots already
+    // won, ball mid-ramp (rampT 0.2-0.3). Seed 3 freezes at ~3,588,750 /
+    // COMBO x35 / WON x5 / DONE x9 — the bank rule's closed-loop
+    // evidence (x2 + DONE) in the same frame as a big score, instead of
+    // the v7-v9 cover where the multiplier always read x1. The x2
+    // window recurs every ball (the multiplier resets on drain), so the
+    // jp>=5 gate picks the late, strong window rather than the first
+    // bank of ball 1 (~186k). Two older attempts follow for seeds that
+    // never reach it.
+    // Note: MULTIPLIER x3-x5 is reachable too (4 banks on one ball), but
+    // x2 is the frame the review asked for — the first step off x1 — and
+    // it is the one that recurs most often.
     // v9: the freeze also re-lights the impact (stageImpactFreeze) —
     // gold wash + ramp burst + heavy trail — so the still shows the hit.
     const GOLD_LIMIT_SECONDS = 240;
+    const goldenX2 = () => {
+      world.startGame('arcade');
+      const pilot = createPilot(0.9);
+      for (let elapsed = 0; elapsed < GOLD_LIMIT_SECONDS; elapsed += STEP) {
+        const ev = world.step(STEP, pilotInput(pilot, world.state, STEP));
+        const s = world.state;
+        if (s.multiplier === 2 && s.jackpotCount >= 5 && s.phase === PHASE_RAMP && s.rampT >= 0.2 && s.rampT <= 0.3) {
+          pruneShotTexts(s);
+          placeShotTexts(s);
+          stageImpactFreeze(s); // v9: freeze the hit, not the coast
+          return true;
+        }
+        if (ev === EVENT_OVER || s.phase === 'over') return false;
+      }
+      return false;
+    };
     const golden = (minJp) => {
       world.startGame('arcade');
       const pilot = createPilot(0.9);
@@ -241,7 +257,7 @@ export function stageShot(name, world) {
       }
       return false;
     };
-    if (!golden(5) && !golden(1)) {
+    if (!goldenX2() && !golden(5) && !golden(1)) {
       // Legacy fallback: first jackpot +20 steps (v7 round-1 cover).
       world.startGame('arcade');
       const pilot = createPilot(0.9);

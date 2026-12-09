@@ -322,11 +322,23 @@ export function createWorld(random, difficultyKey = 'arcade') {
           state.events.push('bumper');
         }
       }
+      // v10: cumulative TARGET BANK. A hit target latches down until the
+      // whole bank completes, so the bank is three cumulative hits, not
+      // three hits inside one short window. A downed target is NOT a
+      // bounce surface (like a real drop target: the ball rolls over it)
+      // — the first v10 build kept downed targets solid and the ball
+      // balanced on their crowns (maxStuck 2.5s) while silent bounces
+      // broke every combo chain (good pilot 1.47M -> 0.65M). The 12s
+      // diagnosis still bounds this: the down window is only safe while
+      // banks complete promptly, which is why the outer targets had to
+      // move into the traffic lanes (table.js). The bank resets on
+      // completion so the next one can be built; the multiplier keeps
+      // climbing until the ball drains.
       for (const target of table.targets) {
         if (target.down) continue;
         if (collideCircle(ball, target.x, target.y, target.r, 0.6)) {
           target.down = true;
-          target.downTimer = TARGET.downSeconds;
+          target.downTimer = TARGET.burstSeconds; // hit starburst window only
           addScore(TARGET.points, target.x, target.y - 28, 'TARGET');
           state.events.push('target');
           if (table.targets.every((t) => t.down)) {
@@ -343,6 +355,10 @@ export function createWorld(random, difficultyKey = 'arcade') {
             const lit = lightNextLetter();
             if (lit) addText(lit.x, lit.y - 24, lit.letter, '#ffc93c', 20);
             state.events.push('ramp');
+            for (const t of table.targets) {
+              t.down = false;
+              t.downTimer = 0;
+            }
           }
         }
       }
@@ -468,10 +484,10 @@ export function createWorld(random, difficultyKey = 'arcade') {
       if (bumper.cool > 0) bumper.cool -= dt;
     }
     for (const target of table.targets) {
-      if (target.downTimer > 0) {
-        target.downTimer -= dt;
-        if (target.downTimer <= 0) target.down = false;
-      }
+      // v10: downTimer is only the hit-starburst window now; a latched
+      // target stays down until the bank completes (world.js resets it
+      // there), never pops back up on its own.
+      if (target.downTimer > 0) target.downTimer -= dt;
     }
     for (const sling of table.slings) {
       if (sling.flash > 0) sling.flash -= dt;

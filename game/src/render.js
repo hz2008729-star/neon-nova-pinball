@@ -797,9 +797,9 @@ export function createRenderer(canvas) {
       ctx.restore();
       // v7 (Gemini round-5-web): hit starburst — four short rays in the
       // first 0.3s after a target drops, so the hit lands visibly. Keys
-      // off TARGET.downSeconds (v8), not a hardcoded 3s window.
-      if (target.down && target.downTimer > TARGET.downSeconds - 0.3) {
-        const a = (target.downTimer - (TARGET.downSeconds - 0.3)) / 0.3;
+      // off TARGET.burstSeconds (v10), not a hardcoded window.
+      if (target.down && target.downTimer > 0) {
+        const a = target.downTimer / TARGET.burstSeconds;
         ctx.save();
         ctx.globalAlpha = a * 0.8;
         ctx.strokeStyle = target.color;

@@ -74,11 +74,24 @@ export function createTable() {
     // ball between post and guide and trapped it, so the guides run clear.
     posts: [],
     // A bank of three stand-up targets mid-table; knock all three down for a
-    // bonus and a multiplier step.
+    // bonus and a multiplier step. v10: cumulative — a hit target latches
+    // down (the ball rolls over it, drop-target style) until the bank
+    // completes, then the bank resets for the next one. Positions are the
+    // lanes at y=470 (probe-v10-traffic + placement sweep): the old
+    // 520/760 outer targets sat ~50px outside every rising/falling lane,
+    // so only the middle target was ever hit and banks were 0 on all 8
+    // seeds with any timer. The outers now sit just off the sling-kick
+    // rising lanes (left ~470, right ~790) so flipper/sling shots hit
+    // them glancingly and deflect up toward the bumpers instead of
+    // dead-bouncing back down (L=490/R=770 sweep winner: good pilot
+    // 1,489,469 vs v9 1,473,438, banks on 7/8 seeds, maxJp 5; L=495+
+    // misses the left lane entirely — knife-edge, noted in scorecard).
+    // The gaps between targets and the ends still clear the ball to the
+    // bumpers.
     targets: [
-      { x: 520, y: 470, r: TARGET.radius, down: false, downTimer: 0, color: '#39ff88' },
+      { x: 490, y: 470, r: TARGET.radius, down: false, downTimer: 0, color: '#39ff88' },
       { x: 640, y: 470, r: TARGET.radius, down: false, downTimer: 0, color: '#39ff88' },
-      { x: 760, y: 470, r: TARGET.radius, down: false, downTimer: 0, color: '#39ff88' },
+      { x: 770, y: 470, r: TARGET.radius, down: false, downTimer: 0, color: '#39ff88' },
     ],
     // The N-O-V-A rollover lane: four lights the ball crosses on its way up
     // from the flippers. v2: moved from y~400 to y~550 — measured traffic

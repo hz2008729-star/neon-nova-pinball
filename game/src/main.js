@@ -4,8 +4,9 @@
 //
 // ?seed=N fixes the random pattern. ?shot=start|play|end|jackpot (with &seed=N) stages that scene
 // instead of running the loop, paints it twice and sets window.__shotReady for a screenshot.
-// ?shot=jackpot freezes on a golden frame: 5 jackpots won + N-O-V-A 3/4 lit with the
-// ball mid-ramp (seed 3: 2441750 / COMBO x84 / WON x5), falling back to the first
+// ?shot=jackpot freezes on a golden frame: MULTIPLIER x2 + 5 jackpots won
+// with the ball mid-ramp (seed 3: ~3588750 / COMBO x35 / WON x5 / DONE x9),
+// falling back to the 5-jackpot "one letter to go" ride, then the first
 // JACKPOT payout +20 steps (0.33s) on seeds that never reach it.
 // ?demo=1 plays a full game with the autopilot (ff=N fast-forwards N steps a frame) and
 // exposes window.__match for the playtest harness.
