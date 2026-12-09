@@ -45,7 +45,7 @@ export function createWorld(random, difficultyKey = 'arcade') {
     jackpotRearm: 0, // seconds after a jackpot during which N-O-V-A cannot relight
     comboLettersThisBall: 0, // v3: letters earned from combo milestones this ball (max 1)
     saveTimer: 0,
-    saveUsed: false, // Ball save works once per ball, never in a loop.
+    savesUsed: 0, // Ball save works twice per ball: the second save re-arms a full window.
     countdownT: 0,
     countdownShown: 4,
     ballStartT: 0, // game time the current ball was launched, for ball-life stats
@@ -155,8 +155,8 @@ export function createWorld(random, difficultyKey = 'arcade') {
   }
 
   function drainBall() {
-    if (state.saveTimer > 0 && !state.saveUsed) {
-      state.saveUsed = true;
+    if (state.saveTimer > 0 && state.savesUsed < 2) {
+      state.savesUsed += 1;
       state.events.push('save');
       showBanner('BALL SAVED', 1.6, '#39ff88');
       serveBall();
@@ -170,7 +170,7 @@ export function createWorld(random, difficultyKey = 'arcade') {
       state.ballStartT = 0;
     }
     state.ballsLeft -= 1;
-    state.saveUsed = false;
+    state.savesUsed = 0;
     state.comboLettersThisBall = 0; // a new ball gets its own combo-letter allowance
     state.multiplier = 1;
     state.combo = 0;
@@ -203,7 +203,7 @@ export function createWorld(random, difficultyKey = 'arcade') {
     state.jackpotRearm = 0;
     state.comboLettersThisBall = 0;
     state.saveTimer = 0;
-    state.saveUsed = false;
+    state.savesUsed = 0;
     state.plungerCharge = 0;
     state.rampT = 0;
     state.shake = 0;
@@ -232,7 +232,8 @@ export function createWorld(random, difficultyKey = 'arcade') {
     // after a ball save keeps the same ball (and clock) going.
     if (!state.ballStartT) state.ballStartT = state.time;
     state.phase = PHASE_PLAY;
-    state.saveTimer = state.saveUsed ? 0 : DIFFICULTY[state.difficultyKey].ballSaveSeconds;
+    const saveSeconds = DIFFICULTY[state.difficultyKey].ballSaveSeconds;
+    state.saveTimer = state.savesUsed === 0 ? saveSeconds : state.savesUsed === 1 ? saveSeconds : 0;
     state.events.push('launch');
   }
 
